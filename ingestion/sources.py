@@ -49,3 +49,7 @@ def atmo_emissions(atmo_token: str = dlt.secrets.value):
             break
         yield rows
         params["page"] += 1
+        
+@dlt.source
+def air_meteo_source():
+    return atmo_emissions(), meteo_horaire()
