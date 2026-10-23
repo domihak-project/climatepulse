@@ -31,3 +31,21 @@ def meteo_horaire(
             "wind_speed_10m": hourly["wind_speed_10m"][i],
             "precipitation": hourly["precipitation"][i],
         }
+        
+        
+# AirParif
+@dlt.resource(name="atmo_emissions", write_disposition="merge",
+              primary_key=("code_zone", "annee", "polluant", "secteur"))
+def atmo_emissions(atmo_token: str = dlt.secrets.value):
+    headers = {"Authorization": f"Bearer {atmo_token}"}
+    url = "https://admindata.atmo-france.org/api/v2/data/emissions_atmo"  # à vérifier dans la doc Swagger
+    params = {"page": 1}
+    while True:
+        r = dlt_requests.get(url, headers=headers, params=params)
+        r.raise_for_status()
+        payload = r.json()
+        rows = payload.get("data", payload)   # adapter selon la structure réelle
+        if not rows:
+            break
+        yield rows
+        params["page"] += 1
