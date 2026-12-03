@@ -34,22 +34,21 @@ def meteo_horaire(
         
         
 # AirParif
-@dlt.resource(name="atmo_emissions", write_disposition="merge",
-              primary_key=("code_zone", "annee", "polluant", "secteur"))
-def atmo_emissions(atmo_token: str = dlt.secrets.value):
-    headers = {"Authorization": f"Bearer {atmo_token}"}
-    url = "https://admindata.atmo-france.org/api/v2/data/emissions_atmo"  # à vérifier dans la doc Swagger
-    params = {"page": 1}
-    while True:
-        r = dlt_requests.get(url, headers=headers, params=params)
+@dlt.resource(name="indices_airparif", write_disposition="merge",
+              primary_key=("insee", "date"))
+def indices_airparif(insee_codes: tuple=("75056",), airparif_api_key: str = dlt.secrets.value,):
+    headers = {"X-Api-Key": airparif_api_key}
+    url= "https://api.airparif.fr/indices/prevision/commune"
+    #l'API accepte au maximum 20 communes par requête
+    for i in range(0, len(insee_codes),20):
+        batch = list(insee_codes[i:i +20])
+        r = dlt_requests.get(url, headers=headers, params={"insee": batch})
         r.raise_for_status()
-        payload = r.json()
-        rows = payload.get("data", payload)   # adapter selon la structure réelle
-        if not rows:
-            break
-        yield rows
-        params["page"] += 1
+        for insee, jours in r.json().items():
+            for jour in jours:
+                yield {"insee":insee, **jour}
+ 
         
 @dlt.source
 def air_meteo_source():
-    return atmo_emissions(), meteo_horaire()
+    return indices_airparif(), meteo_horaire()
