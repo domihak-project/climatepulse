@@ -1,124 +1,302 @@
-# Climate Pulse
+# ClimatePulse
+ClimatePulse is a **data engineering** project designed to centralize and analyze weather and air quality data by geographic area.
 
-Plateforme de données qui collecte la qualité de l'air (Airparif) et la météo (Open-Meteo) en Île-de-France, puis les modélise pour répondre à des questions d'analyse.
+The ultimate goal is to build a platform capable of:
+·	collecting data from public APIs;
+·	storing it in a DuckDB warehouse;
+·	transforming and validating it with dbt;
+·	exposing it through a Streamlit dashboard.
 
-> **Question métier :** la qualité de l'air en Île-de-France est-elle corrélée à la météo ?
 
-## Stack
+## Project Status
+### Available Features
+[x]	Area reference dataset in config/zones.yaml \
+[x]	Open-Meteo data extraction \
+[x]	Loading into DuckDB with dlt \
+[x]	Measurement identification using zone_id \
+[x]	Measurement timestamps in UTC with ts_utc \
+[x]	Idempotent loading using the (zone_id, ts_utc) key \
+[x]	Date and area identifier validation 
 
-| Brique | Outil |
-|---|---|
-| Ingestion | Python, [dlt](https://dlthub.com/) |
-| Stockage | DuckDB (fichiers Parquet à venir) |
-| Transformation | dbt (adaptateur DuckDB), à venir |
-| Analyse / visualisation | à choisir (Evidence, Streamlit ou notebook) |
-| Qualité & monitoring | dbt tests, logs, à compléter |
+### Upcoming Features
+[ ]	Air quality connectors validated against real API responses \
+[ ]	Automated tests with pytest \
+[ ]	Transformations and data quality tests with dbt \
+[ ]	Area reference table loaded into DuckDB \
+[ ]	Analysis of correlations between weather and pollution \
+[ ]	Streamlit dashboard \
+[ ]	Continuous integration and scheduled data loading 
+
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    A("Airparif API<br/>Indices de qualité de l'air") --> B("Ingestion<br/>Python & dlt")
-    C("Open-Meteo API<br/>Météo horaire") --> B
-    B --> D[("Warehouse DuckDB<br/>schéma raw")]
-    D --> E("dbt<br/>staging → intermediate → marts")
-    E --> F("Analyse & visualisation")
+```text
+config/zones.yaml
+        │
+        ▼
+ingestion/run_pipeline.py
+        │
+        ▼
+ingestion/sources.py
+        │
+        ├── Open-Meteo
+        │
+        ▼
+      dlt
+        │
+        ▼
+data/warehouse.duckdb
+        │
+        ▼
+dbt ──► Analytics ──► Streamlit
 ```
 
-## Sources de données
+The dbt, analytics, and Streamlit stages represent the project roadmap and are not all implemented yet.
 
-- **Airparif** : indices de qualité de l'air par commune (jour et lendemain), endpoint `/indices/prevision/commune`. Accès par clé d'API transmise dans l'en-tête `X-Api-Key`. Demande de clé sur [airparif.fr](https://www.airparif.fr/interface-de-programmation-applicative).
-- **Open-Meteo** : température, humidité, vent et précipitations, par heure.
-  - Endpoint `forecast` : prévisions récentes (utilisé aujourd'hui).
-  - Endpoint `archive` : historique, nécessaire pour l'analyse (à venir).
+### Project Structure
 
-> **Limites connues**
-> - L'endpoint Airparif ne renvoie que des qualificatifs (« Bon », « Moyen », « Dégradé »…) pour aujourd'hui et demain, pas d'historique ni de concentrations.
-> - Les concentrations horaires passent par l'endpoint Horair (`/horair/historique`), et l'historique par l'Open Data Airparif. Ces sources restent à intégrer.
-
-## Structure du projet
-
-```
+```text
 climatepulse/
+├── config/
+│   └── zones.yaml
+├── data/
+│   └── warehouse.duckdb          # Local file, not versioned
 ├── ingestion/
-│   ├── .dlt/
-│   │   └── secrets.toml      # Clé d'API (non versionné)
-│   ├── sources.py            # Ressources dlt : Airparif, Open-Meteo
-│   ├── run_pipeline.py       # Point d'entrée de l'ingestion
-│   └── explore_atmo.py       # Script d'exploration (temporaire)
-├── data/                     # Warehouse DuckDB (non versionné)
-├── requirements.txt          # Dépendances Python (à créer)
-└── README.md
+│   ├── run_pipeline.py           # Pipeline entry point
+│   └── sources.py                # dlt resources and connectors
+├── .gitignore
+├── README.md
+└── requirements.txt
 ```
+
+
+## Prerequisites
+·	Git
+·	Python 3.11 or higher
+·	An internet connection to call the APIs
+Open-Meteo does not require an API key for the use cases documented here.
+
 
 ## Installation
-
-Prérequis : Python 3.12.
+Clone the repository:
 
 ```bash
-python3.12 -m venv .venv
+git clone https://github.com/domihak-project/climatepulse.git
+cd climatepulse
+```
+
+Create and activate a virtual environment:
+```bash
+python -m venv .venv
 source .venv/bin/activate
+```
+
+On Windows:
+```bash
+.venv\Scripts\Activate.ps1
+```
+
+
+Install the dependencies:
+```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Créez le fichier `ingestion/.dlt/secrets.toml` (ne jamais le committer) :
+## Area Configuration
+The config/zones.yaml file contains the area reference dataset:
+```yaml
+zones:
+  - id: paris
+    name: Paris
+    insee: "75056"
+    latitude: 48.8534
+    longitude: 2.3488
 
-```toml
-[sources]
-airparif_api_key = "VOTRE_CLE_AIRPARIF"
+  - id: lyon
+    name: Lyon
+    insee: "69123"
+    latitude: 45.7640
+    longitude: 4.8357
 ```
 
-> dlt lit les secrets dans le dossier `.dlt/` du répertoire **courant**. Le fichier doit donc être dans `ingestion/.dlt/`, et le pipeline doit être lancé depuis `ingestion/`.
+Each area must contain:
 
-## Lancer l'ingestion
+|Field	| Description| 
+|---|---|
+|'id'|	Unique identifier used in the measurement tables|
+|'name'	|Human-readable area name|
+|'insee'	|INSEE code, stored as a string|
+|'latitude'	|Latitude used for API requests|
+|'longitude'|	Longitude used for API requests|
+
+The 'id' values must be unique.
+
+Coordinates remain in this reference dataset and are no longer duplicated in each weather measurement. Measurements are linked to areas through zone_id.
+
+## Running the Pipeline
+
+From the project root, with the virtual environment activated:
 
 ```bash
-cd ingestion
-python run_pipeline.py
+python ingestion/run_pipeline.py \\
+  --start-date 2024-01-01 \
+  --end-date 2024-01-02
+``` 
+
+Both dates are inclusive and must use the 'YYYY-MM-DD' format.
+
+For historical ERA5 data, the end date must account for the data publication delay. The script rejects overly recent periods and displays the latest usable date when an error occurs.
+
+The load process creates or updates:
+```text
+data/warehouse.duckdb
 ```
 
-Les données sont chargées dans `data/warehouse.duckdb`, schéma `raw`, tables `indices_airparif` et `meteo_horaire`.
-
-Pour vérifier le contenu :
-
-```bash
-python -c "import duckdb; print(duckdb.connect('../data/warehouse.duckdb').sql('show all tables'))"
+Data is loaded into the following schema:
+```text
+raw
 ```
 
-## Feuille de route
+## Data Model
 
-### Phase 0 : assainir le dépôt
-- [x] Remplacer la source AtmoFrance (instable, login horaire) par l'API Airparif à clé fixe
-- [x] Corriger le chemin de la base DuckDB (ancré sur le script)
-- [x] Déplacer les secrets dans `ingestion/.dlt/secrets.toml`
-- [x] Créer `requirements.txt`
-- [ ] Premier chargement réussi de bout en bout
+### Weather Measurements
+The raw.meteo_horaire table contains, among other columns:
+|Column	|Description|
+|---|---|
+|'zone_id'|	Area identifier, corresponding to id in zones.yaml|
+|'ts_utc'	|Measurement timestamp in UTC|
+|'modele'	|Model or data source|
+|'temperature_2m'	|Temperature at 2 meters|
+|'relative_humidity_2m'	|Relative humidity at 2 meters|
+|'wind_speed_10m'	|Wind speed at 10 meters|
+|'wind_direction_10m'	|Wind direction at 10 meters|
+|'precipitation'	|Precipitation|
 
-### Phase 1 : ingestion fiable
-- [ ] Charger l'historique Open-Meteo (endpoint `archive`) sur 3 à 5 ans
-- [ ] Intégrer un historique des indices Airparif (Open Data ou GeoServer)
-- [ ] Ajouter les concentrations horaires (endpoint Horair)
-- [ ] Paramétrer les zones (communes ou stations) dans un fichier YAML
-- [ ] Remplacer le timestamp texte par un timestamp typé en Europe/Paris
-- [ ] Vérifier que le rechargement est idempotent
+The logical table key is:
+```text
+(zone_id, ts_utc)
+``` 
 
-### Phase 2 : transformation avec dbt
-- [ ] Créer le projet dbt
-- [ ] Couche `staging` : typage, renommage, fuseau horaire
-- [ ] Couche `intermediate` : jointure heure × zone
-- [ ] Couche `marts` : `fct_qualite_air_meteo_horaire`, `dim_zone`
-- [ ] Tests dbt : unicité, non-null, valeurs plausibles, relations
-- [ ] Documentation via `dbt docs generate`
+The load process uses 'merge' mode: rerunning the pipeline for the same period updates existing measurements instead of creating duplicates.
 
-### Phase 3 : analyse et restitution
-- [ ] Analyser les corrélations (Pearson, Spearman) et les décalages temporels
-- [ ] Étudier l'effet du vent et des précipitations sur PM2.5, PM10, NO2 et O3
-- [ ] Produire une visualisation avec 3 à 5 graphiques clés
-- [ ] Ajouter une section « Résultats » avec les conclusions et limites
+### Area Reference Dataset
+In the current state, the reference dataset is stored in config/zones.yaml.
 
-### Phase 4 : industrialisation
-- [ ] Planifier l'exécution (GitHub Actions ou cron)
-- [ ] Tests unitaires Python avec mock des API
-- [ ] Linting et pre-commit (ruff)
-- [ ] Monitoring : lignes chargées, fraîcheur des données, échecs dbt
-- [ ] Badge CI dans le README
+A dedicated dlt resource can subsequently be added to load this dataset into a raw.zones table, including coordinates and other area attributes.
+
+## Querying Data with DuckDB
+It is recommended to use Python within the same virtual environment as the pipeline. This helps avoid compatibility issues between different DuckDB versions.
+
+```bash 
+python - <<'PY'
+import duckdb
+
+con = duckdb.connect(
+    "data/warehouse.duckdb",
+    read_only=True,
+)
+
+print("=== Tables in the raw schema ===")
+con.sql("""
+    SELECT table_name
+    FROM information_schema.tables
+    WHERE table_schema = 'raw'
+    ORDER BY table_name
+""").show()
+
+print("=== Structure of meteo_horaire ===")
+con.sql("""
+    DESCRIBE raw.meteo_horaire
+""").show()
+
+print("=== First measurements ===")
+con.sql("""
+    SELECT *
+    FROM raw.meteo_horaire
+    ORDER BY zone_id, ts_utc
+    LIMIT 10
+""").show()
+
+print("=== Number of measurements per area ===")
+con.sql("""
+    SELECT
+        zone_id,
+        COUNT(*) AS nb_lignes,
+        MIN(ts_utc) AS first_measurement,
+        MAX(ts_utc) AS last_measurement
+    FROM raw.meteo_horaire
+    GROUP BY zone_id
+    ORDER BY zone_id
+""").show()
+
+con.close()
+PY
+```
+
+### Checking for Duplicates
+
+```bash 
+python - <<'PY'
+import duckdb
+
+con = duckdb.connect(
+    "data/warehouse.duckdb",
+    read_only=True,
+)
+
+con.sql("""
+    SELECT
+        zone_id,
+        ts_utc,
+        COUNT(*) AS nb_lignes
+    FROM raw.meteo_horaire
+    GROUP BY zone_id, ts_utc
+    HAVING COUNT(*) > 1
+""").show()
+
+con.close()
+PY
+```
+
+This query should return no rows.
+
+
+### Verifying Idempotence
+1.	Run the pipeline for a given period.
+2.	Record the number of rows using:
+```sql 
+SELECT COUNT(*)
+FROM raw.meteo_horaire;
+```
+3.	Run the exact same command again.
+4.	Check the number of rows again.
+
+The total number of rows should not increase if the source data has not changed.
+
+## Secrets and Local Files
+Secrets must be kept outside the Git repository.
+
+If a connector requiring an API key is added, its local configuration can be placed in:
+```text 
+ingestion/.dlt/secrets.toml
+```
+
+Never commit:
+·	API keys;
+·	'ingestion/.dlt/secrets.toml';
+·	the .env file;
+·	'.venv/';
+·	'*.duckdb' databases;
+·	local content in data/.
+
+## Roadmap
+The recommended next steps are:
+1.	Add 'pytest' tests using mocked API responses.
+2.	Reintegrate Airparif after validating its endpoint and the actual format of its responses.
+3.	Select and precisely document the source of pollutant concentration data.
+4.	Load the area reference dataset into DuckDB.
+5.	Add dbt 'staging', 'intermediate', and 'marts' models.
+6.	Add data quality tests: uniqueness, non-nullability, and relationships between tables.
+7.	Build the analyses and Streamlit dashboard.
+8.	Add CI, then distinguish between scheduling historical backfills and incremental recent-data loads.
