@@ -71,9 +71,10 @@ climatepulse/
 
 
 ## Prerequisites
-·	Git
-·	Python 3.11 or higher
-·	An internet connection to call the APIs
+·	Git \
+·	Python 3.11 or higher \
+·	An internet connection to call the APIs\ 
+
 Open-Meteo does not require an API key for the use cases documented here.
 
 
