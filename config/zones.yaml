@@ -1,0 +1,11 @@
+zones:
+  - id: paris
+    name : Paris
+    latitude: 48.8534
+    longitude: 2.3488
+    insee: "75056"
+  - id: marseille
+    name : Marseille
+    latitude: 43.2965
+    longitude: 5.3698
+    insee: "13055"
