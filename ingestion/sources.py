@@ -1,54 +1,78 @@
+from datetime import date, datetime, timezone
+from typing import Any
+
 import dlt
-import requests
-from dlt.sources.helpers import requests as dlt_requests  # integrated retries
+from dlt.sources.helpers import requests as dlt_requests
 
-# Open-Meteo data 
-@dlt.resource(name="meteo_horaire", write_disposition="merge",
-              primary_key=("latitude", "longitude", "ts"))
+
+@dlt.resource(
+    name="meteo_horaire",
+    write_disposition="merge",
+    primary_key=("zone_id", "ts_utc"),
+)
 def meteo_horaire(
-    latitude: float = 48.8534,
-    longitude: float = 2.3488,
+    zones: list[dict[str, Any]],
+    start_date: date,
+    end_date: date,
 ):
-    url = "https://api.open-meteo.com/v1/forecast"
-    params = {
-        "latitude": latitude,
-        "longitude": longitude,
-        "hourly": "temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation",
-        "timezone": "Europe/Paris",
-    }
-    r = dlt_requests.get(url, params=params)
-    r.raise_for_status()
-    hourly = r.json()["hourly"]
+    """Charge la météo horaire historique pour chaque zone configurée."""
+    url = "https://archive-api.open-meteo.com/v1/archive"
 
-    # dezipped lines
-    for i, ts in enumerate(hourly["time"]):
-        yield {
-            "latitude": latitude,
-            "longitude": longitude,
-            "ts": ts,
-            "temperature_2m": hourly["temperature_2m"][i],
-            "relative_humidity_2m": hourly["relative_humidity_2m"][i],
-            "wind_speed_10m": hourly["wind_speed_10m"][i],
-            "precipitation": hourly["precipitation"][i],
+    for zone in zones:
+        params = {
+            "latitude": zone["latitude"],
+            "longitude": zone["longitude"],
+            "start_date": start_date.isoformat(),
+            "end_date": end_date.isoformat(),
+            "hourly": (
+                "temperature_2m,"
+                "relative_humidity_2m,"
+                "wind_speed_10m,"
+                "precipitation"
+            ),
+            "timezone": "UTC",
         }
-        
-        
-# AirParif
-@dlt.resource(name="indices_airparif", write_disposition="merge",
-              primary_key=("insee", "date"))
-def indices_airparif(insee_codes: tuple=("75056",), airparif_api_key: str = dlt.secrets.value,):
-    headers = {"X-Api-Key": airparif_api_key}
-    url= "https://api.airparif.fr/indices/prevision/commune"
-    #l'API accepte au maximum 20 communes par requête
-    for i in range(0, len(insee_codes),20):
-        batch = list(insee_codes[i:i +20])
-        r = dlt_requests.get(url, headers=headers, params={"insee": batch})
-        r.raise_for_status()
-        for insee, jours in r.json().items():
-            for jour in jours:
-                yield {"insee":insee, **jour}
- 
-        
+
+        response = dlt_requests.get(
+            url,
+            params=params,
+            timeout=60,
+        )
+        response.raise_for_status()
+
+        hourly = response.json()["hourly"]
+
+        for i, ts in enumerate(hourly["time"]):
+            # Avec timezone=UTC, Open-Meteo retourne généralement
+            # une valeur comme "2024-01-01T00:00", sans offset.
+            ts_utc = (
+                datetime.fromisoformat(ts)
+                .replace(tzinfo=timezone.utc)
+                .isoformat()
+            )
+
+            yield {
+                "zone_id": zone["id"],
+                "latitude": zone["latitude"],
+                "longitude": zone["longitude"],
+                "ts_utc": ts_utc,
+                "temperature_2m": hourly["temperature_2m"][i],
+                "relative_humidity_2m": hourly["relative_humidity_2m"][i],
+                "wind_speed_10m": hourly["wind_speed_10m"][i],
+                "precipitation": hourly["precipitation"][i],
+            }
+
+
 @dlt.source
-def air_meteo_source():
-    return indices_airparif(), meteo_horaire()
+def air_meteo_source(
+    zones: list[dict[str, Any]],
+    start_date: date,
+    end_date: date,
+):
+    return [
+        meteo_horaire(
+            zones=zones,
+            start_date=start_date,
+            end_date=end_date,
+        )
+    ]
