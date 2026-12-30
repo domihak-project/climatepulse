@@ -20,8 +20,8 @@ def meteo_horaire(
 
     for zone in zones:
         params = {
-            "latitude": zone["latitude"],
-            "longitude": zone["longitude"],
+           # "latitude": zone["latitude"],
+           # "longitude": zone["longitude"],
             "start_date": start_date.isoformat(),
             "end_date": end_date.isoformat(),
             "hourly": (
@@ -53,8 +53,8 @@ def meteo_horaire(
 
             yield {
                 "zone_id": zone["id"],
-                "latitude": zone["latitude"],
-                "longitude": zone["longitude"],
+            #    "latitude": zone["latitude"],
+            #    "longitude": zone["longitude"],
                 "ts_utc": ts_utc,
                 "temperature_2m": hourly["temperature_2m"][i],
                 "relative_humidity_2m": hourly["relative_humidity_2m"][i],

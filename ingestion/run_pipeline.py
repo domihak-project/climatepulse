@@ -5,7 +5,7 @@ from typing import Any
 import dlt
 import yaml
 
-from sources import air_meteo_source
+from .sources import air_meteo_source
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent

@@ -167,11 +167,9 @@ The raw.meteo_horaire table contains, among other columns:
 |---|---|
 |'zone_id'|	Area identifier, corresponding to id in zones.yaml|
 |'ts_utc'	|Measurement timestamp in UTC|
-|'modele'	|Model or data source|
 |'temperature_2m'	|Temperature at 2 meters|
 |'relative_humidity_2m'	|Relative humidity at 2 meters|
 |'wind_speed_10m'	|Wind speed at 10 meters|
-|'wind_direction_10m'	|Wind direction at 10 meters|
 |'precipitation'	|Precipitation|
 
 The logical table key is:
