@@ -38,3 +38,11 @@ def test_resource(monkeypatch, resource):
     assert {row["zone_id"] for row in rows} == {"paris"}
     assert all(row["ts_utc"].tzinfo == timezone.utc for row in rows)
     assert len({row["ts_utc"]for row in rows}) == 2 
+
+
+def test_zones_reference():
+    zones = [{"id": "paris", "latitude": 48.85, "longitude": 2.35}]
+
+    rows = list(sources.zones_reference(zones=zones))
+
+    assert rows == [{"zone_id": "paris", "latitude": 48.85, "longitude": 2.35}]

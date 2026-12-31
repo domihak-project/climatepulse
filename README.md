@@ -21,12 +21,12 @@ The ultimate goal is to build a platform capable of:
 [x]        Measurement timestamps in UTC with ts_utc \
 [x]        Idempotent loading using the (zone_id, ts_utc) key \
 [x]        Date and area identifier validation
+[x]        Area reference table loaded into DuckDB \
 
 ### Upcoming Features
 
 [ ]        Automated tests with pytest (in progress) \
 [ ]        Transformations and data quality tests with dbt \
-[ ]        Area reference table loaded into DuckDB \
 [ ]        Analysis of correlations between weather and pollution \
 [ ]        Streamlit dashboard \
 [ ]        Continuous integration and scheduled data loading
@@ -317,9 +317,8 @@ Never commit:
 ## Roadmap
 The recommended next steps are:
 1. Finish 'pytest' tests using mocked API responses.
-2. Load the area reference dataset into DuckDB.
-3. Add dbt `staging`, `intermediate`, and `marts` models.
-4. Add data quality tests: uniqueness, non-nullability, and relationships between tables.
-5. Build the analyses and Streamlit dashboard.
-6. Add CI, then distinguish between scheduling historical backfills and incremental recent-data loads.
-7. Optionally, integrate Airparif station data after validating its endpoint and response format.
+2. Add dbt `staging`, `intermediate`, and `marts` models.
+3. Add data quality tests: uniqueness, non-nullability, and relationships between tables.
+4. Build the analyses and Streamlit dashboard.
+5. Add CI, then distinguish between scheduling historical backfills and incremental recent-data loads.
+6. Optionally, integrate Airparif station data after validating its endpoint and response format.

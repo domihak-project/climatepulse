@@ -91,13 +91,22 @@ def air_horaire(zones, start_date: date, end_date: date):
                 "modele": "cams_europe",
             }
 
-@dlt.source
+
+@dlt.resource(name="zones", write_disposition="replace", primary_key="zone_id")
+def zones_reference(zones: list[dict[str, Any]]):
+    """Charge le référentiel des zones de config/zones.yaml."""
+    for zone in zones:
+        attributes = {key: value for key, value in zone.items() if key != "id"}
+        yield {"zone_id": zone["id"], **attributes}
+
+@dlt.source(name="air_meteo_source")
 def air_meteo_source(
     zones: list[dict[str, Any]],
     start_date: date,
     end_date: date,
 ):
     return [
+        zones_reference(zones=zones),
         meteo_horaire(zones=zones, start_date=start_date, end_date=end_date),
         air_horaire(zones=zones, start_date=start_date, end_date=end_date),
     ]
