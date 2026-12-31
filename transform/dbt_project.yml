@@ -1,0 +1,12 @@
+name: climatepulse
+version: "1.0"
+profile: climatepulse
+model-paths: ["models"]
+test-paths: ["tests"]
+
+models:
+  climatepulse:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
