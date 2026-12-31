@@ -50,7 +50,6 @@ def meteo_horaire(
             ts_utc = (
                 datetime.fromisoformat(ts)
                 .replace(tzinfo=timezone.utc)
-                .isoformat()
             )
 
             yield {
