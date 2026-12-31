@@ -9,28 +9,32 @@ The ultimate goal is to build a platform capable of:
 
 
 ## Project Status
+
 ### Available Features
-[x]	Area reference dataset in config/zones.yaml \
-[x]	Open-Meteo data extraction \
-[x]	Loading into DuckDB with dlt \
-[x]	Measurement identification using zone_id \
-[x]	Measurement timestamps in UTC with ts_utc \
-[x]	Idempotent loading using the (zone_id, ts_utc) key \
-[x]	Date and area identifier validation 
+
+[x]        Area reference dataset in config/zones.yaml \
+[x]        Open-Meteo weather data extraction \
+[x]        Open-Meteo air quality data extraction (CAMS Europe) \
+[x]        Air quality connector validated against real API responses \
+[x]        Loading into DuckDB with dlt \
+[x]        Measurement identification using zone_id \
+[x]        Measurement timestamps in UTC with ts_utc \
+[x]        Idempotent loading using the (zone_id, ts_utc) key \
+[x]        Date and area identifier validation
+[x]        Area reference table loaded into DuckDB \
 
 ### Upcoming Features
-[ ]	Air quality connectors validated against real API responses \
-[ ]	Automated tests with pytest \
-[ ]	Transformations and data quality tests with dbt \
-[ ]	Area reference table loaded into DuckDB \
-[ ]	Analysis of correlations between weather and pollution \
-[ ]	Streamlit dashboard \
-[ ]	Continuous integration and scheduled data loading 
+
+[ ]        Automated tests with pytest (in progress) \
+[ ]        Transformations and data quality tests with dbt \
+[ ]        Analysis of correlations between weather and pollution \
+[ ]        Streamlit dashboard \
+[ ]        Continuous integration and scheduled data loading
 
 
 ## Architecture
 
-```text
+```
 config/zones.yaml
         │
         ▼
@@ -39,7 +43,8 @@ ingestion/run_pipeline.py
         ▼
 ingestion/sources.py
         │
-        ├── Open-Meteo
+        ├── Open-Meteo (weather)
+        ├── Open-Meteo (air quality, CAMS Europe)
         │
         ▼
       dlt
@@ -55,7 +60,7 @@ The dbt, analytics, and Streamlit stages represent the project roadmap and are n
 
 ### Project Structure
 
-```text
+```
 climatepulse/
 ├── config/
 │   └── zones.yaml
@@ -64,8 +69,11 @@ climatepulse/
 ├── ingestion/
 │   ├── run_pipeline.py           # Pipeline entry point
 │   └── sources.py                # dlt resources and connectors
+├── tests/
+│   └── test_sources.py           # Tests with mocked API responses
 ├── .gitignore
 ├── README.md
+├── requirements-dev.txt
 └── requirements.txt
 ```
 
@@ -172,7 +180,24 @@ The raw.meteo_horaire table contains, among other columns:
 |'wind_speed_10m'	|Wind speed at 10 meters|
 |'precipitation'	|Precipitation|
 
-The logical table key is:
+### Air Quality Measurements
+
+The raw.air_horaire table contains, among other columns:
+
+| Column | Description |
+|---|---|
+| `zone_id` | Area identifier, corresponding to id in zones.yaml |
+| `ts_utc` | Timestamp in UTC |
+| `pm10` | Particulate matter below 10 µm (µg/m³) |
+| `pm2_5` | Particulate matter below 2.5 µm (µg/m³) |
+| `nitrogen_dioxide` | Nitrogen dioxide (µg/m³) |
+| `ozone` | Ozone (µg/m³) |
+| `sulphur_dioxide` | Sulphur dioxide (µg/m³) |
+| `modele` | Model used (cams_europe) |
+
+These values are modelled by CAMS; they are not measurements from monitoring stations.
+
+The logical table key of both tables is:
 ```text
 (zone_id, ts_utc)
 ``` 
@@ -291,11 +316,9 @@ Never commit:
 
 ## Roadmap
 The recommended next steps are:
-1.	Add 'pytest' tests using mocked API responses.
-2.	Reintegrate Airparif after validating its endpoint and the actual format of its responses.
-3.	Select and precisely document the source of pollutant concentration data.
-4.	Load the area reference dataset into DuckDB.
-5.	Add dbt 'staging', 'intermediate', and 'marts' models.
-6.	Add data quality tests: uniqueness, non-nullability, and relationships between tables.
-7.	Build the analyses and Streamlit dashboard.
-8.	Add CI, then distinguish between scheduling historical backfills and incremental recent-data loads.
+1. Finish 'pytest' tests using mocked API responses.
+2. Add dbt `staging`, `intermediate`, and `marts` models.
+3. Add data quality tests: uniqueness, non-nullability, and relationships between tables.
+4. Build the analyses and Streamlit dashboard.
+5. Add CI, then distinguish between scheduling historical backfills and incremental recent-data loads.
+6. Optionally, integrate Airparif station data after validating its endpoint and response format.

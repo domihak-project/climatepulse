@@ -1,0 +1,28 @@
+version: 2
+models:
+  - name: stg_zones
+    columns:
+      - name: zone_id
+        data_tests: [not_null, unique]
+  - name: stg_meteo
+    columns:
+      - name: zone_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_zones')
+                field: zone_id
+      - name: ts_utc
+        data_tests: [not_null]
+  - name: stg_air
+    columns:
+      - name: zone_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_zones')
+                field: zone_id
+      - name: ts_utc
+        data_tests: [not_null]
